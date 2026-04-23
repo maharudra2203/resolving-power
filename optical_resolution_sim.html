@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optical Resolution Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #252a35;
+    --accent: #f0c040;
+    --accent2: #5b8dee;
+    --green: #3ddc84;
+    --red: #ff5f5f;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --font-mono: 'Space Mono', monospace;
+    --font-sans: 'Syne', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .header-title {
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-right: 2rem;
+    padding: 1rem 0;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+  }
+
+  .tab {
+    padding: 1rem 1.5rem;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Tab panels */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Layout */
+  .container {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* Controls */
+  .controls-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 220px 1fr 100px;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .slider-label {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+  }
+
+  .slider-val {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--text);
+    text-align: right;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent2);
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 0 2px var(--accent2);
+    transition: box-shadow 0.2s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 4px rgba(91,141,238,0.3);
+  }
+
+  /* Status banner */
+  .status-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.8rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    transition: all 0.4s;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .status-resolved { background: rgba(61,220,132,0.12); border: 1px solid rgba(61,220,132,0.3); color: var(--green); }
+  .status-resolved .status-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  .status-limit { background: rgba(240,192,64,0.1); border: 1px solid rgba(240,192,64,0.35); color: var(--accent); }
+  .status-limit .status-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  .status-unresolved { background: rgba(255,95,95,0.1); border: 1px solid rgba(255,95,95,0.3); color: var(--red); }
+  .status-unresolved .status-dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+  /* Metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.4rem;
+  }
+
+  .metric-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .metric-value {
+    font-size: 1.9rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .metric-unit {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    margin-top: 0.3rem;
+  }
+
+  /* Visualizations */
+  .viz-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  .viz-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .viz-title {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  canvas { display: block; border-radius: 8px; }
+
+  /* Diffraction chart */
+  .diffraction-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  /* Observations tab */
+  .obs-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .obs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .obs-title {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .obs-given {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    margin-bottom: 1rem;
+  }
+
+  .btn {
+    padding: 0.6rem 1.4rem;
+    border-radius: 7px;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .btn-primary { background: var(--accent2); color: #fff; }
+  .btn-primary:hover { background: #4a7ce0; transform: translateY(-1px); }
+
+  .btn-danger { background: rgba(255,95,95,0.15); color: var(--red); border: 1px solid rgba(255,95,95,0.3); }
+  .btn-danger:hover { background: rgba(255,95,95,0.25); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  th {
+    padding: 0.7rem 0.8rem;
+    text-align: left;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
+
+  td {
+    padding: 0.65rem 0.8rem;
+    border-bottom: 1px solid rgba(37,42,53,0.6);
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  .match-yes { color: var(--green); }
+  .match-no { color: var(--red); }
+  .match-limit { color: var(--accent); }
+
+  /* Theory tab */
+  .theory-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  .theory-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.8rem;
+  }
+
+  .theory-card h3 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  .theory-card p {
+    font-size: 0.84rem;
+    line-height: 1.7;
+    color: #b0b8c8;
+    margin-bottom: 0.8rem;
+  }
+
+  .formula {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    margin: 0.8rem 0;
+    text-align: center;
+  }
+
+  .empty-row td {
+    text-align: center;
+    color: var(--muted);
+    padding: 2rem;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 0.7rem;
+  }
+  button:hover{
+    transform: scale(1.2); 
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">IT-A1</div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('simulation')">Simulation</button>
+    <button class="tab" onclick="switchTab('observations')">Observations</button>
+    <button class="tab" onclick="switchTab('theory')">Theory</button>
+  <button class="tab" onclick="switchTab('team')">Team</button>
+  </div>
+</div>
+
+<!-- SIMULATION TAB -->
+<div id="tab-simulation" class="tab-panel active">
+  <div class="container">
+
+    <!-- Controls -->
+    <div class="controls-card">
+      <div class="slider-row">
+        <span class="slider-label">Slit Width (aperture a)</span>
+        <input type="range" id="sliderA" min="0.001" max="0.3" step="0.0001" value="0.0737">
+        <span class="slider-val" id="valA">0.0737 cm</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">Distance D</span>
+        <input type="range" id="sliderD" min="50" max="300" step="1" value="125">
+        <span class="slider-val" id="valD">125 cm</span>
+      </div>
+      <div id="statusBanner" class="status-banner status-limit">
+        <span class="status-dot"></span>
+        <span id="statusText">At the limit of resolution — lines just distinguishable (Rayleigh criterion)</span>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics">
+      <div class="metric-card">
+        <div class="metric-label">Aperture (a)</div>
+        <div class="metric-value" id="mAperture">0.0737</div>
+        <div class="metric-unit">cm</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Theoretical RP</div>
+        <div class="metric-value" id="mTRP">1251</div>
+        <div class="metric-unit">a / λ</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Practical RP</div>
+        <div class="metric-value" id="mPRP">1250</div>
+        <div class="metric-unit">D / d</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Error</div>
+        <div class="metric-value" id="mError">0.10%</div>
+        <div class="metric-unit">|TRP − PRP| / PRP</div>
+      </div>
+    </div>
+
+    <!-- Visualizations -->
+    <div class="viz-row">
+      <div class="viz-card">
+        <div class="viz-title">Optical Bench — Top View</div>
+        <canvas id="benchCanvas" width="560" height="200"></canvas>
+      </div>
+      <div class="viz-card">
+        <div class="viz-title">Telescope Eyepiece View</div>
+        <canvas id="eyepieceCanvas" width="560" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Airy Diffraction -->
+    <div class="diffraction-card">
+      <div class="viz-title">Airy Disc Diffraction Pattern (Rayleigh Criterion)</div>
+      <canvas id="diffractionCanvas" width="1200" height="140"></canvas>
+    </div>
+
+  </div>
+</div>
+
+<!-- OBSERVATIONS TAB -->
+<div id="tab-observations" class="tab-panel">
+  <div class="container">
+    <div class="obs-table-wrap">
+      <div class="obs-header">
+        <div class="obs-title">Observation Table</div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="recordReading()">Record Reading</button>
+          <button class="btn btn-danger" onclick="clearReadings()">Clear All</button>
+        </div>
+      </div>
+      <div class="obs-given">Given: d = 0.1 cm &nbsp;|&nbsp; λ = 5890 Å = 5.89 × 10⁻⁵ cm &nbsp;|&nbsp; L.C. = 0.0001 cm</div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>D (cm)</th>
+            <th>M.S.R (cm)</th>
+            <th>C.S.R</th>
+            <th>Slit a (cm)</th>
+            <th>a/λ (Th. RP)</th>
+            <th>D/d (Pr. RP)</th>
+            <th>Error %</th>
+            <th>Match</th>
+          </tr>
+        </thead>
+        <tbody id="obsBody">
+          <tr class="empty-row"><td colspan="9">No readings yet — adjust sliders and click "Record Reading"</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- THEORY TAB -->
+<div id="tab-theory" class="tab-panel">
+  <div class="container">
+    <div class="theory-grid">
+      <div class="theory-card">
+        <h3>Rayleigh Criterion</h3>
+        <p>The Rayleigh criterion defines the minimum angular separation at which two point sources can be distinguished by an optical instrument.</p>
+        <p>For a slit aperture of width <em>a</em>, two spectral lines separated by <em>δλ</em> are just resolved when the principal maximum of one falls on the first minimum of the other.</p>
+        <div class="formula">θ_min = λ / a</div>
+        <p>At this limit, the combined intensity shows a dip of ~8% at the midpoint between the two peaks.</p>
+      </div>
+      <div class="theory-card">
+        <h3>Resolving Power (RP)</h3>
+        <p>The resolving power quantifies the ability of an optical instrument to separate closely spaced features.</p>
+        <div class="formula">Theoretical RP = a / λ</div>
+        <div class="formula">Practical RP = D / d</div>
+        <p>Where <strong>D</strong> is the distance from the slit to the diffraction pattern, and <strong>d</strong> is the separation between the two spectral lines being resolved (d = 0.1 cm for Na doublet).</p>
+      </div>
+      <div class="theory-card">
+        <h3>Sodium Lamp (Na)</h3>
+        <p>The sodium lamp emits the characteristic yellow doublet — two spectral lines very close together, used as a standard test for optical resolution.</p>
+        <div class="formula">λ = 5890 Å = 5.89 × 10⁻⁵ cm</div>
+        <p>The sodium D-lines (D1 and D2) are separated by about 6 Å, making them ideal for testing the resolving power of optical instruments in the lab.</p>
+      </div>
+      <div class="theory-card">
+        <h3>Airy Disc Pattern</h3>
+        <p>When light passes through a slit, it diffracts and produces an Airy pattern — a central bright disc surrounded by progressively dimmer rings.</p>
+        <p>The intensity pattern is described by the sinc² function:</p>
+        <div class="formula">I(θ) = I₀ · [sin(β)/β]²<br>β = (π·a·sin θ) / λ</div>
+        <p>The first minimum occurs at sin θ = λ/a, which defines the limit of resolution.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="tab-team" class="tab-panel">
+  <div class="container">
+
+    <div style="
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+    ">
+
+      <h2 style="
+        color: var(--accent);
+        margin-bottom: 1.5rem;
+        letter-spacing: 0.08em;
+      ">
+        Team Members
+      </h2>
+
+      <div style="
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+      ">
+
+        <span style="background:#a3c95f; padding:10px 18px; border-radius:6px; font-weight:600;">
+          Ayush Raina<BR>256100004
+        </span>
+<BR>
+        <span style="background:#a3c95f; padding:10px 18px; border-radius:6px; font-weight:600;">
+          Manik Sabherwal<BR>256100005
+        </span>
+<BR>
+        <span style="background:#a3c95f; padding:10px 18px; border-radius:6px; font-weight:600;">
+          Maharudra Dudhe<BR>256100013
+        </span>
+<BR>
+        <span style="background:#a3c95f; padding:10px 18px; border-radius:6px; font-weight:600;">
+          Akshit Koul<BR>256100024
+        </span>
+
+      </div>
+
+      <p style="margin-top:1.5rem; color:var(--muted); font-size:0.85rem;">
+        IT-AIDED 
+      </p>
+
+    </div>
+
+  </div>
+</div>
+<footer style="background-color:#0b1f3a; color:#ffffff; text-align:center; padding:15px 10px; font-family:Arial, sans-serif; font-size:14px;">
+    
+    <p style="margin:5px 0;">
+        &copy; 2026 Walchand College of Engineering. All Rights Reserved.
+    </p>
+    
+    <p style="margin:5px 0;">
+        Resolving Power Project&trade;
+    </p>
+    
+    <p style="margin:5px 0; font-size:12px; color:#cccccc;">
+        Developed by Ayush, Manik, Maharudra, Akshit
+    </p>
+
+</footer>
+<script>
+  // Constants
+  const LAMBDA = 5.89e-5; // cm
+  const D_SEP = 0.1; // cm (line separation)
+
+  // State
+  let aperture = 0.0737;
+  let distD = 125;
+  let readings = [];
+
+  // DOM
+  const sliderA = document.getElementById('sliderA');
+  const sliderD = document.getElementById('sliderD');
+  const valA = document.getElementById('valA');
+  const valD = document.getElementById('valD');
+  const statusBanner = document.getElementById('statusBanner');
+  const statusText = document.getElementById('statusText');
+
+  function computeMetrics(a, D) {
+    const thRP = a / LAMBDA;
+    const prRP = D / D_SEP;
+    const error = Math.abs(thRP - prRP) / prRP * 100;
+    return { thRP, prRP, error };
+  }
+
+  function getStatus(thRP, prRP) {
+    const ratio = thRP / prRP;
+    if (ratio < 0.85) return 'unresolved';
+    if (ratio <= 1.15) return 'limit';
+    return 'resolved';
+  }
+
+  function updateUI() {
+    const { thRP, prRP, error } = computeMetrics(aperture, distD);
+    const status = getStatus(thRP, prRP);
+
+    // Values
+    document.getElementById('mAperture').textContent = aperture.toFixed(4);
+    document.getElementById('mTRP').textContent = Math.round(thRP);
+    document.getElementById('mPRP').textContent = Math.round(prRP);
+    document.getElementById('mError').textContent = error.toFixed(2) + '%';
+
+    // Status
+    statusBanner.className = 'status-banner';
+    if (status === 'resolved') {
+      statusBanner.classList.add('status-resolved');
+      statusText.textContent = 'Lines clearly resolved — aperture exceeds requirement';
+    } else if (status === 'limit') {
+      statusBanner.classList.add('status-limit');
+      statusText.textContent = 'At the limit of resolution — lines just distinguishable (Rayleigh criterion)';
+    } else {
+      statusBanner.classList.add('status-unresolved');
+      statusText.textContent = 'Lines NOT resolved — increase aperture or reduce distance';
+    }
+
+    drawBench();
+    drawEyepiece(status);
+    drawDiffraction(thRP, prRP, status);
+  }
+
+  function drawBench() {
+    const canvas = document.getElementById('benchCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Background
+    ctx.fillStyle = '#0d1018';
+    ctx.fillRect(0, 0, W, H);
+
+    const lampX = 60, slitX = 150;
+    const teleX = Math.min(slitX + (distD / 300) * (W - slitX - 80), W - 80);
+    const midY = H / 2;
+
+    // Optical axis
+    ctx.strokeStyle = '#1e2640';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(W, midY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Light beam from lamp to slit
+    const beamH = Math.max(8, 50 * (aperture / 0.15));
+    const gradient = ctx.createLinearGradient(lampX + 20, 0, slitX, 0);
+    gradient.addColorStop(0, 'rgba(240,192,64,0.25)');
+    gradient.addColorStop(1, 'rgba(240,192,64,0.05)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(lampX + 20, midY - 25, slitX - lampX - 20, 50);
+
+    // Diffracted beam from slit to telescope
+    const spreadFactor = Math.max(0.3, 1.2 - aperture * 5);
+    const fanH = beamH + spreadFactor * 30;
+    ctx.beginPath();
+    ctx.moveTo(slitX + 10, midY - beamH / 2);
+    ctx.lineTo(teleX, midY - fanH);
+    ctx.lineTo(teleX, midY + fanH);
+    ctx.lineTo(slitX + 10, midY + beamH / 2);
+    ctx.closePath();
+    const grad2 = ctx.createLinearGradient(slitX, 0, teleX, 0);
+    grad2.addColorStop(0, 'rgba(91,141,238,0.3)');
+    grad2.addColorStop(1, 'rgba(91,141,238,0.08)');
+    ctx.fillStyle = grad2;
+    ctx.fill();
+
+    // Na lamp
+    ctx.fillStyle = '#f0c040';
+    ctx.fillRect(lampX - 14, midY - 22, 14, 44);
+    ctx.fillStyle = '#f0c040';
+    ctx.font = '10px Space Mono, monospace';
+    ctx.fillText('Na lamp', lampX - 28, midY + 38);
+
+    // Slit
+    ctx.fillStyle = '#888';
+    ctx.fillRect(slitX - 3, midY - 30, 6, 18);
+    ctx.fillRect(slitX - 3, midY + 12, 6, 18);
+    ctx.fillStyle = '#5b8dee';
+    ctx.fillRect(slitX - 2, midY - 12, 4, 24);
+    ctx.fillStyle = '#aaa';
+    ctx.font = '10px Space Mono, monospace';
+    ctx.fillText('Slit', slitX - 10, midY + 42);
+
+    // Distance label
+    const dStr = 'D = ' + distD + ' cm';
+    ctx.fillStyle = '#555';
+    ctx.font = '10px Space Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(dStr, (slitX + teleX) / 2, midY - fanH - 10);
+    ctx.textAlign = 'left';
+
+    // Telescope
+    ctx.fillStyle = '#7c6fc9';
+    ctx.fillRect(teleX - 2, midY - 35, 28, 70);
+    ctx.fillStyle = '#9988ee';
+    ctx.font = '11px Space Mono, monospace';
+    ctx.fillText('T', teleX + 6, midY + 5);
+    ctx.fillStyle = '#aaa';
+    ctx.font = '10px Space Mono, monospace';
+    ctx.fillText('Telescope', teleX - 16, midY + 48);
+  }
+
+  function drawEyepiece(status) {
+    const canvas = document.getElementById('eyepieceCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.fillStyle = '#060810';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2;
+    const rx = W * 0.42, ry = H * 0.42;
+
+    // Eyepiece oval mask
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.clip();
+
+    if (status === 'resolved') {
+      // Graph paper look - green grid
+      ctx.fillStyle = '#0a1a10';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(61,220,132,0.35)';
+      ctx.lineWidth = 1;
+      const gridSpacing = 25;
+      for (let x = cx % gridSpacing; x < W; x += gridSpacing) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = cy % gridSpacing; y < H; y += gridSpacing) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+      // Bright grid lines
+      ctx.strokeStyle = 'rgba(61,220,132,0.8)';
+      ctx.lineWidth = 1.5;
+      for (let x = cx % (gridSpacing * 4); x < W; x += gridSpacing * 4) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = cy % (gridSpacing * 4); y < H; y += gridSpacing * 4) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+      ctx.fillStyle = '#1a3d28';
+      ctx.font = '11px Space Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(61,220,132,0.5)';
+      ctx.fillText('All lines visible', cx, 24);
+
+    } else if (status === 'limit') {
+      // Yellow-gold blurred rectangular pattern
+      ctx.fillStyle = '#10100a';
+      ctx.fillRect(0, 0, W, H);
+
+      const rectW = W * 0.5, rectH = H * 0.65;
+      const rectX = cx - rectW / 2, rectY = cy - rectH / 2;
+
+      ctx.filter = 'blur(8px)';
+      ctx.fillStyle = '#c09020';
+      ctx.fillRect(rectX, rectY, rectW, rectH);
+      ctx.filter = 'none';
+
+      // Lines pattern
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rectX + 4, rectY + 4, rectW - 8, rectH - 8);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(240,200,60,0.6)';
+      ctx.lineWidth = 2;
+      const lineSpacing = 12;
+      for (let x = rectX; x < rectX + rectW; x += lineSpacing) {
+        ctx.beginPath(); ctx.moveTo(x, rectY); ctx.lineTo(x, rectY + rectH); ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(200,160,40,0.4)';
+      ctx.font = '11px Space Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Just resolved', cx, 22);
+
+    } else {
+      // Unresolved - smeared blob
+      ctx.fillStyle = '#0a0805';
+      ctx.fillRect(0, 0, W, H);
+      ctx.filter = 'blur(18px)';
+      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 80);
+      grad.addColorStop(0, 'rgba(240,160,40,0.9)');
+      grad.addColorStop(0.5, 'rgba(200,120,20,0.4)');
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - 100, cy - 60, 200, 120);
+      ctx.filter = 'none';
+      ctx.fillStyle = 'rgba(255,95,95,0.5)';
+      ctx.font = '11px Space Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Not resolved', cx, 22);
+    }
+
+    ctx.restore();
+    ctx.textAlign = 'left';
+
+    // Oval border
+    ctx.strokeStyle = '#252a35';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function sinc(x) {
+    if (Math.abs(x) < 1e-10) return 1;
+    return Math.sin(Math.PI * x) / (Math.PI * x);
+  }
+
+  function drawDiffraction(thRP, prRP, status) {
+    const canvas = document.getElementById('diffractionCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.fillStyle = '#08090e';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W / 2;
+    const plotH = H - 30;
+    const plotTop = 10;
+
+    // Separation between two patterns based on resolving state
+    const ratio = thRP / prRP;
+    const separation = Math.max(0.3, Math.min(2.5, 1 / ratio)) * 60;
+
+    // Draw two Airy patterns
+    const colors = ['#5b8dee', '#f0c040'];
+    const offsets = [-separation, separation];
+
+    for (let p = 0; p < 2; p++) {
+      const off = offsets[p];
+      ctx.beginPath();
+      ctx.strokeStyle = colors[p];
+      ctx.lineWidth = 2;
+      let first = true;
+      for (let px = 0; px < W; px++) {
+        const x = (px - cx - off) / 60;
+        const I = sinc(x) ** 2;
+        const y = plotTop + plotH * (1 - I * 0.9);
+        if (first) { ctx.moveTo(px, y); first = false; }
+        else ctx.lineTo(px, y);
+      }
+      ctx.stroke();
+
+      // Fill area under curve
+      ctx.beginPath();
+      ctx.moveTo(0, plotTop + plotH);
+      for (let px = 0; px < W; px++) {
+        const x = (px - cx - off) / 60;
+        const I = sinc(x) ** 2;
+        const y = plotTop + plotH * (1 - I * 0.85);
+        ctx.lineTo(px, y);
+      }
+      ctx.lineTo(W, plotTop + plotH);
+      ctx.closePath();
+      ctx.fillStyle = p === 0 ? 'rgba(91,141,238,0.08)' : 'rgba(240,192,64,0.08)';
+      ctx.fill();
+    }
+
+    // Rayleigh limit markers
+    ctx.strokeStyle = 'rgba(240,192,64,0.5)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(cx - separation, plotTop); ctx.lineTo(cx - separation, plotTop + plotH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + separation, plotTop); ctx.lineTo(cx + separation, plotTop + plotH); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Label
+    ctx.fillStyle = 'rgba(240,192,64,0.7)';
+    ctx.font = '10px Space Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Rayleigh limit', cx, plotTop + plotH + 18);
+
+    // Pattern labels
+    ctx.fillStyle = '#5b8dee';
+    ctx.textAlign = 'left';
+    ctx.fillText('Pattern 1', 12, 20);
+    ctx.fillStyle = '#f0c040';
+    ctx.textAlign = 'right';
+    ctx.fillText('Pattern 2', W - 12, 20);
+    ctx.textAlign = 'left';
+  }
+
+  // Sliders
+  sliderA.addEventListener('input', () => {
+    aperture = parseFloat(sliderA.value);
+    valA.textContent = aperture.toFixed(4) + ' cm';
+    updateUI();
+  });
+
+  sliderD.addEventListener('input', () => {
+    distD = parseFloat(sliderD.value);
+    valD.textContent = distD + ' cm';
+    updateUI();
+  });
+
+  // Observations
+  function recordReading() {
+    const { thRP, prRP, error } = computeMetrics(aperture, distD);
+    const status = getStatus(thRP, prRP);
+    const msr = aperture.toFixed(4);
+    const csr = Math.round((aperture / 0.0001) % 50);
+
+    readings.push({ D: distD, msr, csr, a: aperture, thRP: Math.round(thRP), prRP: Math.round(prRP), error, status });
+    renderTable();
+  }
+
+  function clearReadings() {
+    readings = [];
+    renderTable();
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('obsBody');
+    if (readings.length === 0) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="9">No readings yet — adjust sliders and click "Record Reading"</td></tr>';
+      return;
+    }
+    tbody.innerHTML = readings.map((r, i) => {
+      let matchClass = '', matchText = '';
+      if (r.status === 'resolved') { matchClass = 'match-yes'; matchText = '✓ Resolved'; }
+      else if (r.status === 'limit') { matchClass = 'match-limit'; matchText = '~ Limit'; }
+      else { matchClass = 'match-no'; matchText = '✗ Unresolved'; }
+      return `<tr>
+        <td>${i + 1}</td>
+        <td>${r.D}</td>
+        <td>${r.msr}</td>
+        <td>${r.csr}</td>
+        <td>${r.a.toFixed(4)}</td>
+        <td>${r.thRP}</td>
+        <td>${r.prRP}</td>
+        <td>${r.error.toFixed(2)}%</td>
+        <td class="${matchClass}">${matchText}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    document.querySelectorAll('.tab').forEach(t => {
+      if (t.textContent.toLowerCase() === name) t.classList.add('active');
+    });
+  }
+
+  // Init
+  updateUI();
+
+  // Resize canvases responsively
+  function resizeCanvases() {
+    const benchCanvas = document.getElementById('benchCanvas');
+    const eyepieceCanvas = document.getElementById('eyepieceCanvas');
+    const diffractionCanvas = document.getElementById('diffractionCanvas');
+    const vizCards = document.querySelectorAll('.viz-card canvas');
+    vizCards.forEach(c => {
+      c.width = c.parentElement.clientWidth - 24;
+    });
+    diffractionCanvas.width = diffractionCanvas.parentElement.clientWidth - 24;
+    updateUI();
+  }
+
+  window.addEventListener('resize', resizeCanvases);
+  setTimeout(resizeCanvases, 100);
+</script>
+</body>
+</html>
